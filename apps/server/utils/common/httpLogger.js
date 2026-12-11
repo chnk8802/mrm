@@ -5,7 +5,7 @@ import { logger } from './logger.js';
 export const httpLogger = pinoHttp({
     logger,
     serializers: {
-        req: (req) => ({ id: req.id, method: req.method, url: req.url }),
+        req: (req) => ({ method: req.method, url: req.url }),
         res: (res) => ({ statusCode: res.statusCode }),
     },
     genReqId: (req, res) => {
