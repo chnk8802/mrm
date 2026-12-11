@@ -23,9 +23,8 @@ const supplierSchema = new mongoose.Schema(
     }, { versionKey: false, timestamps: true }
 );
 
-supplierSchema.index({ name: 'text', phone: 'text' });
-supplierSchema.index({ isActive: 1, isDeleted: 1 });
-supplierSchema.index({ createdAt: -1 });
+supplierSchema.index({ orgId: 1, isDeleted: 1, isActive: 1 });
+supplierSchema.index({ orgId: 1, createdAt: -1 });
 
 supplierSchema.virtual('fullAddress').get(function () {
     const parts = [];

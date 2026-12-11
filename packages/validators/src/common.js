@@ -12,3 +12,7 @@ export const addressSchema = z.object({
     postalCode: z.string().trim().max(20).optional(),
     country: z.string().trim().max(100).optional(),
 }).strict();
+
+export const booleanQuery = z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true');

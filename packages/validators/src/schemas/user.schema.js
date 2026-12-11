@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ROLES } from '../constants/user.constant.js';
-import { addressSchema } from '../common.js';
+import { addressSchema, booleanQuery } from '../common.js';
 
 export const userSchema = z.object({
     name: z.string()
@@ -30,7 +30,7 @@ export const userQuerySchema = z.object({
     sortOrder: z.enum(['asc', 'desc']).default('desc'),
     search: z.string().optional(),
     role: z.enum(ROLES).optional(),
-    isActive: z.coerce.boolean().optional()
+    isActive: booleanQuery.optional()
 });
 
 export const resetPasswordSchema = z.object({

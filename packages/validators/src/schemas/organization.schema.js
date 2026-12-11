@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { addressSchema } from '../common.js';
+import { addressSchema, booleanQuery } from '../common.js';
 
 export const createOrganizationSchema = z.object({
     name: z.string().min(1, 'Organization name is required').max(100),
@@ -30,5 +30,5 @@ export const organizationQuerySchema = z.object({
     sortBy: z.enum(['name', 'createdAt', 'updatedAt']).default('createdAt'),
     sortOrder: z.enum(['asc', 'desc']).default('desc'),
     search: z.string().optional(),
-    isActive: z.coerce.boolean().optional()
+    isActive: booleanQuery.optional()
 });

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { addressSchema, objectIdSchema } from '../common.js';
+import { addressSchema, booleanQuery, objectIdSchema } from '../common.js';
 
 export const supplierSchema = z.object({
     name: z.string()
@@ -38,5 +38,5 @@ export const supplierQuerySchema = z.object({
     sortBy: z.enum(['name', 'createdAt', 'updatedAt']).default('createdAt'),
     sortOrder: z.enum(['asc', 'desc']).default('desc'),
     search: z.string().optional(),
-    isActive: z.coerce.boolean().optional()
+    isActive: booleanQuery.optional()
 });

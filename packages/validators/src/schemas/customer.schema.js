@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { addressSchema, objectIdSchema } from "../common.js";
+import { addressSchema, booleanQuery, objectIdSchema } from "../common.js";
 import { CUSTOMER_TYPE } from "../constants/customer.constant.js";
 
 export const customerSchema = z.object({ 
@@ -29,7 +29,7 @@ export const customerQuerySchema = z.object({
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
   search: z.string().optional(),
   customerType: z.enum(CUSTOMER_TYPE).optional(),
-  isActive: z.coerce.boolean().optional(),
+  isActive: booleanQuery.optional(),
 });
 
 export const customerBulkDeleteSchema = z

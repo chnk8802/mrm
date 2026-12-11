@@ -19,9 +19,9 @@ const sparePartUsageSchema = new mongoose.Schema(
     },
     { timestamps: true, versionKey: false });
 
-sparePartUsageSchema.index({ repair: 1 });
-sparePartUsageSchema.index({ supplier: 1 });
-sparePartUsageSchema.index({ installedAt: -1 });
+sparePartUsageSchema.index({ orgId: 1, repair: 1 });
+sparePartUsageSchema.index({ orgId: 1, supplier: 1, paymentStatus: 1, isDeleted: 1 });
+sparePartUsageSchema.index({ orgId: 1, installedAt: -1 });
 
 sparePartUsageSchema.plugin(orgScopePlugin, {countsTowardCap: true});
 
