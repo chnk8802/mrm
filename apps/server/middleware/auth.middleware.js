@@ -52,9 +52,10 @@ const protect = async (req, res, next) => {
 
         const selectedOrgId = user.role === 'superadmin' ? req.headers['x-org-id'] : undefined;
 
-        requestContext.run({ orgId: selectedOrgId || user.orgId, role: user.role }, () => {
-            next();
-        });
+        requestContext.run(
+            { orgId: selectedOrgId || user.orgId, userId: String(user._id), role: user.role },
+            () => next()
+        );
 
     } catch (error) {
         return res.status(401).json({ message: 'Not authorized, token failed' });

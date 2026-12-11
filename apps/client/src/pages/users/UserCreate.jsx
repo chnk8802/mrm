@@ -90,7 +90,6 @@ const UserCreate = () => {
   };
 
   const onSubmit = async (data) => {
-    console.log("subMITTING")
     try {
       const { confirmPassword, ...userData } = data;
       await userService.createUser(userData);

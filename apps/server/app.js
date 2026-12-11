@@ -2,9 +2,13 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
-import { globalLimiter } from './utils/common/rateLimiters.js';
 
 import { handleError } from './utils/common/errorHandler.js'
+import { httpLogger } from './utils/common/httpLogger.js';
+import { logContext } from './utils/common/logContext.js';
+import { globalLimiter } from './utils/common/rateLimiters.js';
+
+import healthRoutes from './routes/health.routes.js';
 
 import platformOrganizationRoutes from './routes/platformRoutes/organization.routes.js'
 import platformPlanRoutes from './routes/platformRoutes/plan.routes.js'
@@ -29,6 +33,9 @@ app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 
 app.set('trust proxy', 1); // before any limiter, required on Render
+app.use(httpLogger);
+app.use((req, res, next) => logContext.run({ requestId: req.id }, next));
+app.use(healthRoutes); 
 app.use(globalLimiter);    // before your routes
 
 app.get('/', (req, res) => res.send('Mobile Repair API Running...'));
