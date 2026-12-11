@@ -106,7 +106,7 @@ const fetchSuppliers = async (search) => {
 
 const defaultPartForm = { sparePart: '', quantity: 1, unitCost: '', supplier: '', notes: '' };
 
-const SparePartForm = ({ repairId, onAdded, onCancel }) => {
+const SparePartForm = ({ repairId, onAdded, onCancel, netAmount, existingPartsCost }) => {
   const [form, setForm] = useState(defaultPartForm);
   const [supplierId, setSupplierId] = useState('');
   const [errors, setErrors] = useState({});
@@ -117,6 +117,7 @@ const SparePartForm = ({ repairId, onAdded, onCancel }) => {
     if (!form.sparePart || form.sparePart.length < 3) e.sparePart = 'Min 3 characters';
     if (!form.quantity || form.quantity < 1) e.quantity = 'Min 1';
     if (form.unitCost === '' || form.unitCost < 0) e.unitCost = 'Required, min 0';
+    if (!supplierId) e.supplier = 'Supplier is required';
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -150,7 +151,10 @@ const SparePartForm = ({ repairId, onAdded, onCancel }) => {
       setSaving(false);
     }
   };
-
+  const newCost = (Number(form.quantity) || 0) * (Number(form.unitCost) || 0);
+  const totalParts = existingPartsCost + newCost;
+  const loss = totalParts - netAmount;
+  const showLoss = netAmount !== undefined && newCost > 0 && loss > 0;
   return (
     <div className="border border-border rounded-lg p-4 bg-muted/20 space-y-3">
       <div className="flex items-center justify-between">
@@ -173,7 +177,7 @@ const SparePartForm = ({ repairId, onAdded, onCancel }) => {
         </div>
 
         <div>
-          <Label className="text-xs">Supplier</Label>
+          <Label className="text-xs">Supplier <span className="text-red-500">*</span></Label>
           <div className="mt-1">
             <AsyncCombobox
               value={supplierId}
@@ -182,6 +186,7 @@ const SparePartForm = ({ repairId, onAdded, onCancel }) => {
               placeholder="Search suppliers..."
             />
           </div>
+          <FieldError message={errors.supplier} />
         </div>
 
         <div>
@@ -220,7 +225,11 @@ const SparePartForm = ({ repairId, onAdded, onCancel }) => {
           />
         </div>
       </div>
-
+      {showLoss && (
+        <p className="text-xs text-orange-500">
+          Parts cost {formatCurrency(totalParts)}, you'd receive {formatCurrency(netAmount)}: a loss of {formatCurrency(loss)}.
+        </p>
+      )}
       <div className="flex justify-end gap-2 pt-1">
         <Button type="button" variant="outline" size="sm" onClick={onCancel}>Cancel</Button>
         <Button type="button" size="sm" onClick={handleSubmit} disabled={saving}>
@@ -425,37 +434,37 @@ const RepairDetails = () => {
         </Button>
         <div className="flex items-center gap-2">
           <Can role="manager">
-          <div className="flex items-center">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => window.print()}
-              className="h-8 gap-1.5 rounded-r-none"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              Print Slip ({paper === 'a4' ? 'A4' : `${paper}mm`})
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  aria-label="Paper size"
-                  className="h-8 px-2 rounded-l-none border-l-0"
-                >
-                  <ChevronDown className="w-3.5 h-3.5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>Paper size</DropdownMenuLabel>
-                <DropdownMenuRadioGroup value={paper} onValueChange={changePaper}>
-                  <DropdownMenuRadioItem value="58">58mm</DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="80">80mm</DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="a4">A4</DropdownMenuRadioItem>
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+            <div className="flex items-center">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => window.print()}
+                className="h-8 gap-1.5 rounded-r-none"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Print Slip ({paper === 'a4' ? 'A4' : `${paper}mm`})
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label="Paper size"
+                    className="h-8 px-2 rounded-l-none border-l-0"
+                  >
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>Paper size</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup value={paper} onValueChange={changePaper}>
+                    <DropdownMenuRadioItem value="58">58mm</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="80">80mm</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="a4">A4</DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </Can>
           <Can role="manager">
             <Button size="sm" onClick={() => navigate(`/app/repairs/${id}/edit`)} className="h-8 gap-1.5">
@@ -623,6 +632,8 @@ const RepairDetails = () => {
                 repairId={id}
                 onAdded={handlePartAdded}
                 onCancel={() => setShowAddPart(false)}
+                netAmount={hasRole('manager') ? netAmount : undefined}
+                existingPartsCost={totalPartsCost}
               />
             )}
 
@@ -660,6 +671,11 @@ const RepairDetails = () => {
                 ))}
                 <div className="flex justify-between items-center pt-2 border-t border-border px-1">
                   <p className="text-xs font-medium text-muted-foreground">Total Parts Cost</p>
+                  {hasRole('manager') && totalPartsCost > netAmount && (
+                    <p className="text-xs text-orange-500 px-1">
+                      Parts cost exceeds the net amount by {formatCurrency(totalPartsCost - netAmount)}.
+                    </p>
+                  )}
                   <p className="text-sm font-semibold text-foreground">{formatCurrency(totalPartsCost)}</p>
                 </div>
               </>

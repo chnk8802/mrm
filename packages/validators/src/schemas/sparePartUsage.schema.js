@@ -5,7 +5,7 @@ import { PAYMENT_STATUS } from '../constant.index.js';
 export const sparePartUsageSchema = z.object({
     repair:      objectIdSchema,
     sparePart:   z.string().min(3, 'Spare part name must be at least 3 characters').max(100),
-    supplier:    objectIdSchema.optional(),
+    supplier:    objectIdSchema,
     quantity:    z.number().int().min(1),
     unitCost:    z.number().min(0),
     notes:       z.string().max(500).optional(),
