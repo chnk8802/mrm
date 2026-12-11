@@ -49,12 +49,10 @@ repairSchema.pre('save', async function (next) {
 repairSchema.set('toJSON', { virtuals: true, transform: (doc, ret) => { delete ret.id; return ret; } });
 repairSchema.set('toObject', { virtuals: true, transform: (doc, ret) => { delete ret.id; return ret; } });
 
-repairSchema.index({ customer: 1 });
-repairSchema.index({ technician: 1 });
-repairSchema.index({ status: 1 });
-repairSchema.index({ isDeleted: 1, status: 1 });
-repairSchema.index({ createdAt: -1 });
-repairSchema.index({ deviceModel: 'text', imei: 'text', problem: 'text' });
+repairSchema.index({ orgId: 1, isDeleted: 1, createdAt: -1 });
+repairSchema.index({ orgId: 1, status: 1, isDeleted: 1 });
+repairSchema.index({ orgId: 1, customer: 1 });
+repairSchema.index({ orgId: 1, technician: 1 });
 
 repairSchema.plugin(orgScopePlugin, {countsTowardCap: true});
 repairSchema.index({ orgId: 1, repairId: 1 }, { unique: true });

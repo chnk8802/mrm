@@ -20,13 +20,10 @@ const paymentSchema = new mongoose.Schema(
     { timestamps: true, versionKey: false }
 );
 
-paymentSchema.index({ type: 1 });
-paymentSchema.index({ customer: 1 });
-paymentSchema.index({ supplier: 1 });
-paymentSchema.index({ recordedBy: 1 });
-paymentSchema.index({ paidAt: -1 });
-paymentSchema.index({ createdAt: -1 });
-paymentSchema.index({ isDeleted: 1, type: 1 });
+paymentSchema.index({ orgId: 1, isDeleted: 1, paidAt: -1 });
+paymentSchema.index({ orgId: 1, type: 1, isDeleted: 1 });
+paymentSchema.index({ orgId: 1, customer: 1 });
+paymentSchema.index({ orgId: 1, supplier: 1 });
 
 paymentSchema.set('toJSON', { virtuals: true, transform: (doc, ret) => { delete ret.id; return ret; } });
 paymentSchema.set('toObject', { virtuals: true, transform: (doc, ret) => { delete ret.id; return ret; } });

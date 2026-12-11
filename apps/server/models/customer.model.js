@@ -24,10 +24,6 @@ const customerSchema = new mongoose.Schema(
 { timestamps: true, versionKey: false }
 );
 
-customerSchema.index({ customerType: 1, isDeleted: 1, isActive: 1 });
-customerSchema.index({ name: 'text', email: 'text', phone: 'text' });
-customerSchema.index({ createdAt: -1 });
-
 customerSchema.virtual('fullAddress').get(function() {
   const parts = [];
   if (this.address?.street) parts.push(this.address.street);
@@ -37,6 +33,9 @@ customerSchema.virtual('fullAddress').get(function() {
   if (this.address?.country) parts.push(this.address.country);
   return parts.join(', ');
 });
+
+customerSchema.index({ orgId: 1, customerType: 1, isDeleted: 1, isActive: 1 });
+customerSchema.index({ orgId: 1, createdAt: -1 });
 
 customerSchema.set('toJSON', { virtuals: true, transform: (doc, ret) => { delete ret.id; return ret; }});
 customerSchema.set('toObject', { virtuals: true, transform: (doc, ret) => { delete ret.id; return ret; }});
