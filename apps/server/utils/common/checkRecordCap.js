@@ -15,7 +15,9 @@ export const countLiveRecords = async (orgId) => {
         .filter((m) => m.schema.options.countsTowardCap);
 
     const counts = await Promise.all(
-        models.map((m) => m.countDocuments({ orgId, isDeleted: { $ne: true } }))
+        models.map((m) =>
+            m.countDocuments({ orgId, isDeleted: { $ne: true } }).setOptions({ skipOrgScope: true })
+        )
     );
     return counts.reduce((sum, n) => sum + n, 0);
 };
