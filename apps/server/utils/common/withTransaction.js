@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 
-const withTransaction = async (fn) => {
+const withTransaction = async (fn, existingSession) => {
+    if (existingSession) return fn(existingSession);
+
     const session = await mongoose.startSession();
     try {
         session.startTransaction();
@@ -8,7 +10,7 @@ const withTransaction = async (fn) => {
         await session.commitTransaction();
         return result;
     } catch (error) {
-        await session.abortTransaction();
+        if (session.inTransaction()) await session.abortTransaction();
         throw error;
     } finally {
         session.endSession();

@@ -2,62 +2,62 @@ import mongoose from 'mongoose';
 import { getRequestContext } from './requestContext.js';
 
 const QUERY_HOOKS = [
-    'find', 'findOne', 'findOneAndUpdate', 'findOneAndDelete',
-    'findOneAndRemove', 'countDocuments', 'updateMany', 'updateOne',
-    'deleteMany', 'deleteOne'
+    'find', 'findOne', 'findOneAndUpdate', 'findOneAndDelete', 'findOneAndRemove',
+    'findOneAndReplace', 'countDocuments', 'distinct',
+    'updateMany', 'updateOne', 'replaceOne', 'deleteMany', 'deleteOne',
 ];
+
+// Returns an ObjectId to scope by, or null for "unscoped on purpose". Throws otherwise (fail closed).
+const getScope = () => {
+    const ctx = getRequestContext();
+    if (!ctx) throw new Error('Missing request context for scoped query');
+    if (ctx.system) return null;
+    if (ctx.orgId) return new mongoose.Types.ObjectId(String(ctx.orgId));
+    if (ctx.role === 'superadmin') return null;
+    throw new Error('Missing organization context for scoped query');
+};
 
 export const orgScopePlugin = (schema, options = {}) => {
     const { addField = true, countsTowardCap = false } = options;
 
     if (addField) {
         schema.add({
-            orgId: { type: mongoose.Schema.Types.ObjectId, ref: 'Organization', required: true }
+            orgId: { type: mongoose.Schema.Types.ObjectId, ref: 'Organization', required: true },
         });
         schema.index({ orgId: 1 });
     }
 
-    // Marker read by checkRecordCap: models flagged here are counted toward the plan cap
-    if (countsTowardCap) {
-        schema.options.countsTowardCap = true;
-    }
+    if (countsTowardCap) schema.options.countsTowardCap = true;
 
-    // Auto-filter every read/update/delete query
-    schema.pre(QUERY_HOOKS, function (next) {
-        if (this.getOptions().skipOrgScope) return next();
-        const ctx = getRequestContext();
-        if (!ctx) return next();
-        if (!ctx.orgId) {
-            if (ctx.role === 'superadmin') return next();
-            return next(new Error('Missing organization context for scoped query'));
-        }
-        this.where({ orgId: ctx.orgId });
-        next();
+    schema.pre(QUERY_HOOKS, function () {
+        if (this.getOptions().skipOrgScope) return;
+        const orgId = getScope();
+        if (orgId) this.where({ orgId });
     });
 
-    // Auto-filter aggregation pipelines (these don't go through the hooks above)
-    schema.pre('aggregate', function (next) {
-        const ctx = getRequestContext();
-        if (!ctx) return next();
-        if (!ctx.orgId) {
-            if (ctx.role === 'superadmin') return next();
-            return next(new Error('Missing organization context for scoped query'));
+    // orgId must never be changed by an update
+    schema.pre(['findOneAndUpdate', 'updateOne', 'updateMany'], function () {
+        const u = this.getUpdate() || {};
+        if (u.orgId !== undefined || u.$set?.orgId !== undefined) {
+            throw new Error('orgId cannot be modified');
         }
-        this.pipeline().unshift({ $match: { orgId: ctx.orgId } });
-        next();
     });
 
-    // Auto-tag new documents at creation time
-    schema.pre('validate', function (next) {
-        if (this.isNew && !this.orgId) {
-            const ctx = getRequestContext();
-            if (ctx) {
-                if (!ctx.orgId) {
-                    if (ctx.role === 'superadmin') return next();
-                    return next(new Error('Missing organization context for scoped query'));
-                }
-                this.orgId = ctx.orgId;
-            }
+    schema.pre('aggregate', function () {
+        const orgId = getScope();
+        if (orgId) this.pipeline().unshift({ $match: { orgId } });
+    });
+
+    schema.pre('validate', function () {
+        if (!this.isNew || this.orgId) return;
+        const orgId = getScope();
+        if (orgId) this.orgId = orgId;
+    });
+
+    schema.pre('insertMany', function (next, docs) {
+        const orgId = getScope();
+        if (orgId) {
+            for (const d of Array.isArray(docs) ? docs : [docs]) d.orgId ??= orgId;
         }
         next();
     });

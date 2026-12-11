@@ -4,6 +4,7 @@ import Organization from '../models/organization.model.js';
 import generateToken from '../utils/generateToken.js';
 import { createError } from '../utils/common/errorHandler.js';
 import { registerSchema, loginSchema } from '@repo/validators';
+import { runAsSystem } from '../utils/common/requestContext.js';
 
 export const cookieOptions = () => {
     const isProduction = process.env.NODE_ENV === 'production';
@@ -35,12 +36,14 @@ export const registerUser = async (req, res, next) => {
     try {
         const validatedData = registerSchema.parse(req.body);
 
-        const superAdminExists = await User.findOne({ role: 'superadmin' });
+        const superAdminExists = await User.findOne({ role: 'superadmin' })
+            .setOptions({ skipOrgScope: true });
         if (superAdminExists) {
             throw createError(403, 'A superadmin already exists');
         }
 
-        const userExists = await User.findOne({ email: validatedData.email, isDeleted: false });
+        const userExists = await User.findOne({ email: validatedData.email, isDeleted: false })
+            .setOptions({ skipOrgScope: true });
         if (userExists) {
             throw createError(400, 'User with this email already exists');
         }
@@ -48,11 +51,12 @@ export const registerUser = async (req, res, next) => {
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(validatedData.password, salt);
 
-        const user = await User.create({
-            ...validatedData,
-            password: hashedPassword,
-            role: 'superadmin'
-        });
+        const user = await runAsSystem(() =>
+            User.create({
+                ...validatedData,
+                password: hashedPassword,
+                role: 'superadmin'
+            }));
 
         res.cookie('token', generateToken(user._id), cookieOptions());
 
@@ -75,7 +79,9 @@ export const loginUser = async (req, res, next) => {
     try {
         const { email, password } = loginSchema.parse(req.body);
 
-        const user = await User.findOne({ email, isActive: true, isDeleted: false }).select('+password');
+        const user = await User.findOne({ email, isActive: true, isDeleted: false })
+            .select('+password')
+            .setOptions({ skipOrgScope: true });
         if (!user) throw createError(401, 'Invalid email or password');
 
         if (user.role !== 'superadmin') {
@@ -125,9 +131,9 @@ export const updateProfile = async (req, res, next) => {
         const user = await User.findOne({ _id: req.user.id, isActive: true, isDeleted: false }).select('+password').setOptions({ skipOrgScope: true });
         if (!user) throw createError(404, 'User not found');
 
-        if (name)    user.name    = name;
-        if (phone)   user.phone   = phone;
-        if (avatar)  user.avatar  = avatar;
+        if (name) user.name = name;
+        if (phone) user.phone = phone;
+        if (avatar) user.avatar = avatar;
 
         // handle nested address update
         if (address) {

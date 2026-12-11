@@ -4,7 +4,7 @@ import connectDB from './config/db.js';
 import config from './config/env.js';
 import { logger } from './utils/common/logger.js';
 
-await connectDB();
+connectDB();
 
 app.listen(config.PORT, () => logger.info({ port: config.PORT }, 'Server running'));
 

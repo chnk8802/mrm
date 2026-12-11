@@ -12,7 +12,8 @@ export const createOrganization = async (req, res, next) => {
     try {
         const { name, contactEmail, contactPhone, admin } = createOrganizationSchema.parse(req.body);
 
-        const existingUser = await User.findOne({ email: admin.email, isDeleted: false });
+        const existingUser = await User.findOne({ email: admin.email, isDeleted: false })
+            .setOptions({ skipOrgScope: true });
         if (existingUser) throw createError(400, 'A user with this email already exists');
 
         const defaultPlan = await Plan.findOne({ isDefault: true, isActive: true });
@@ -106,7 +107,7 @@ export const getOrganizationById = async (req, res, next) => {
             .populate('subscription.planId', 'name slug userCap recordCap');
         if (!org) return res.status(404).json({ success: false, message: 'Organization not found' });
 
-        res.json({ success: true, data: org });
+        res.json({ success: true, data: { ...org.toObject(), recordsUsed: await countLiveRecords(org._id) }, });
     } catch (error) {
         next(error);
     }
