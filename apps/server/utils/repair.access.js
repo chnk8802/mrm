@@ -1,14 +1,14 @@
 const STAFF_HIDDEN_FIELDS = ['serviceCharge', 'discount', 'amountPaid', 'paymentStatus'];
 
-export const scopeRepairQueryForRole = (req, query) => {
-    if (req.user.role === 'staff') {
-        query.technician = req.user._id;
+export const scopeRepairQueryForRole = (actor, query) => {
+    if (actor.role === 'staff') {
+        query.technician = actor.userId;
     }
     return query;
 };
 
-export const shapeRepairForRole = (req, repairOrRepairs) => {
-    if (req.user.role !== 'staff') return repairOrRepairs;
+export const shapeRepairForRole = (actor, repairOrRepairs) => {
+    if (actor.role !== 'staff') return repairOrRepairs;
 
     const strip = (doc) => {
         const plain = typeof doc.toObject === 'function' ? doc.toObject() : doc;
